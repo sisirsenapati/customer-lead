@@ -14,7 +14,7 @@
 <section id="profileScreen" class="hidden"><div class="card"><h3 class="section-title" id="profileTitle">👤 Profile</h3><div class="profileline"><span class="muted">Signed in as</span><br><b id="profileEmail">—</b></div><div class="profileline"><span class="muted">Access</span><br><b id="profileRole">User</b></div><div class="profileline"><span class="muted">Application</span><br><b>Customer Lead · v1.0</b></div><button class="btn danger full" style="margin-top:18px" onclick="logout()" id="logoutBtn">Logout</button></div></section>
 </main><nav class="nav hidden" id="bottomNav"><div class="navin"><button class="active" data-screen="formScreen" onclick="showScreen('formScreen',this)"><span class="ico">＋</span><span id="navNew">New Entry</span></button><button data-screen="entriesScreen" onclick="showScreen('entriesScreen',this)"><span class="ico">▤</span><span id="navEntries">My Entries</span></button><button data-screen="profileScreen" onclick="showScreen('profileScreen',this)"><span class="ico">◉</span><span id="navProfile">Profile</span></button></div></nav></div>
 <script>
-const API_URL='PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE';
+const API_URL='https://script.google.com/macros/s/AKfycbxMGu0wy4shKkH2U6IjY1dHhRs3XS9APMWLh_tgOkf3R3eRzF8smqAelJt7OlICunF21g/exec';
 const DOCS=[['aadhaarFront','Aadhaar Card – Front','ଆଧାର କାର୍ଡ – ଆଗ ପାଖ'],['aadhaarBack','Aadhaar Card – Back','ଆଧାର କାର୍ଡ – ପଛ ପାଖ'],['panCard','PAN Card','ପାନ୍ କାର୍ଡ'],['electricityBill','Electricity Bill','ବିଦ୍ୟୁତ୍ ବିଲ୍'],['bankPassbook','Bank Passbook','ବ୍ୟାଙ୍କ ପାସବୁକ୍']];
 let idToken='',userEmail='',isAdmin=false,lang='en',entries=[],editMode=false;
 const $=id=>document.getElementById(id);const t=(en,or)=>lang==='en'?en:or;
