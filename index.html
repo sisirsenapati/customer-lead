@@ -10,7 +10,7 @@
 <section id="loginScreen" class="card login"><div class="logo">📋</div><h2>Customer Lead Login</h2><p>Sign in using the User ID and password provided by your administrator.</p><form id="loginForm"><div class="field" style="text-align:left"><label>User ID</label><input id="loginUser" type="text" autocomplete="username" placeholder="Your user ID" required></div><div class="field" style="text-align:left"><label>Password</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Your password" required></div><button class="btn primary full" id="loginBtn">Sign In</button></form><p class="hint">New users must be created by the administrator.</p></section>
 <section id="formScreen" class="hidden"><form id="leadForm" novalidate><div class="card"><h3 class="section-title" id="formTitle">✨ New Customer Lead</h3><input type="hidden" id="recordId">
 <div class="scanbox"><b>⚡ First: Upload / Scan Electricity Bill</b><div class="hint">Upload a JPG, PNG or PDF electricity bill. The app will try to read the customer name, account/consumer number and sanctioned load. Please check the results because OCR can make mistakes.</div><input id="electricityBill" type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" onchange="handleBillUpload()"><div class="ocrstate" id="ocrState">No electricity bill selected.</div></div>
-<div class="field"><label>Date</label><input id="date" type="date"></div><div class="field"><label>Customer Name (as per electricity bill)</label><input id="customerName" maxlength="100" placeholder="Auto-filled from bill; editable"></div><div class="field"><label>Consumer Number / Account Number (from PDF: Consumer A/c No.)</label><input id="consumerNumber" maxlength="50" placeholder="Auto-filled from bill; editable"></div><div class="field"><label>Sanctioned Load (from electricity bill)</label><input id="sanctionLoad" maxlength="30" placeholder="e.g. 3 KW; editable"></div><div class="field"><label>Wanted Load</label><select id="load"><option value="">Select load</option><option>1 KW</option><option>2 KW</option><option>3 KW</option><option>4 KW</option><option>5 KW</option></select></div><div class="field"><label>Customer Mobile Number</label><input id="mobile" type="tel" inputmode="numeric" maxlength="10" placeholder="Optional – 10-digit Indian mobile"><div class="hint">If entered, it must start with 6, 7, 8 or 9.</div></div></div>
+<div class="field"><label>Date</label><input id="date" type="date"></div><div class="field"><label>Customer Name (as per electricity bill)</label><input id="customerName" maxlength="100" placeholder="Auto-filled from bill; editable"></div><div class="field"><label>Consumer Number / Account Number</label><input id="consumerNumber" maxlength="50" placeholder="Auto-filled from bill; editable"></div><div class="field"><label>Sanctioned Load (from electricity bill)</label><input id="sanctionLoad" maxlength="30" placeholder="e.g. 3 KW; editable"></div><div class="field"><label>Wanted Load</label><select id="load"><option value="">Select load</option><option>1 KW</option><option>2 KW</option><option>3 KW</option><option>4 KW</option><option>5 KW</option></select></div><div class="field"><label>Customer Mobile Number</label><input id="mobile" type="tel" inputmode="numeric" maxlength="10" placeholder="Optional – 10-digit Indian mobile"><div class="hint">If entered, it must start with 6, 7, 8 or 9.</div></div></div>
 <div class="card"><h3 class="section-title">📎 Customer Documents</h3><p class="hint">All documents are optional. JPG, PNG or PDF only · Maximum 5 MB each. Saved file names will start with the consumer number and document type.</p><div id="otherDocFields"></div></div>
 <div class="card"><h3 class="section-title">📝 More Information</h3><div class="field"><label>Remark</label><textarea id="remark" placeholder="Add any useful details..."></textarea></div><div class="field" id="statusWrap"><label>Status</label><select id="status"><option>Open</option><option>Rejected</option><option>Closed</option><option class="adminOnly hidden">Approve</option></select><div class="hint">New leads are Open by default. Only admin can approve.</div></div><button class="btn primary full" id="submitBtn" type="submit">Submit Lead</button><button class="btn secondary full hidden" style="margin-top:9px" type="button" onclick="cancelEdit()" id="cancelEdit">Cancel Edit</button></div></form></section>
 <section id="entriesScreen" class="hidden"><div class="card"><h3 class="section-title">📂 My Entries</h3><div class="filters"><input id="search" placeholder="Search name / consumer no."><input id="fromDate" type="date" aria-label="From date"><input id="toDate" type="date" aria-label="To date"><select id="filterStatus"><option value="">All statuses</option><option>Open</option><option>Approve</option><option>Rejected</option><option>Closed</option></select></div><button class="btn secondary full" style="margin-top:10px" onclick="loadEntries()">↻ Refresh Entries</button><div id="entryList" style="margin-top:12px"></div></div></section>
@@ -31,26 +31,28 @@ function renderOtherDocs(){const host=$('otherDocFields');host.innerHTML=DOCS.ma
 function validateFile(f){return ['image/jpeg','image/png','application/pdf'].includes(f.type)&&f.size<=5*1024*1024}function previewDoc(id){const f=$(id).files[0],out=$(id+'Preview');if(!f){out.textContent='No file selected.';return}if(!validateFile(f)){$(id).value='';out.textContent='Invalid file. JPG, PNG or PDF only; maximum 5 MB.';return}out.textContent='✓ '+f.name+' · '+(f.size/1048576).toFixed(2)+' MB'}
 async function handleBillUpload(){const f=$('electricityBill').files[0];if(!f){$('ocrState').textContent='No electricity bill selected.';return}if(!validateFile(f)){$('electricityBill').value='';$('ocrState').textContent='Invalid file. JPG, PNG or PDF only; maximum 5 MB.';return}$('ocrState').textContent='Reading bill… Please wait. OCR may take a little time.';try{let image=f;if(f.type==='application/pdf'){const buf=await f.arrayBuffer();const pdf=await pdfjsLib.getDocument({data:buf}).promise;const page=await pdf.getPage(1),viewport=page.getViewport({scale:2}),canvas=document.createElement('canvas');canvas.width=viewport.width;canvas.height=viewport.height;await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;image=canvas.toDataURL('image/png')}const result=await Tesseract.recognize(image,'eng');const text=result.data.text||'';const name=extractName(text),number=extractConsumer(text),load=extractLoad(text);if(name)$('customerName').value=name;if(number)$('consumerNumber').value=number;if(load)$('sanctionLoad').value=load;$('ocrState').textContent='Bill scanned. '+(name?'Name detected. ':'Name not detected. ')+(number?'Consumer/account number detected. ':'Consumer/account number not detected. ')+(load?'Sanctioned load detected. ':'Load not detected. ')+'Please review and correct the fields.';toast('Bill scan completed. Please verify extracted details.')}catch(err){$('ocrState').textContent='Could not read this bill automatically. You can still enter the details manually.';toast('OCR could not read the bill. Please enter details manually.')}}
 function extractConsumer(s){
-  // Primary mapping: the PDF label 'Consumer A/c No.' is the source for the app's Consumer Number / Account Number field.
-  const text=String(s||'').replace(/[：]/g,':');
-  const patterns=[
-    /consumer\s*a\s*\/\s*c\s*(?:no\.?|number)?\s*[:#.-]?\s*([A-Z0-9/-]{5,30})/i,
-    /consumer\s*account\s*(?:no\.?|number)?\s*[:#.-]?\s*([A-Z0-9/-]{5,30})/i,
-    /consumer\s*(?:no\.?|number|id)\s*[:#.-]?\s*([A-Z0-9/-]{5,30})/i,
-    /account\s*(?:no\.?|number)\s*[:#.-]?\s*([A-Z0-9/-]{5,30})/i,
-    /service\s*connection\s*(?:no\.?|number)?\s*[:#.-]?\s*([A-Z0-9/-]{5,30})/i,
-    /\bca\s*no\.?\s*[:#.-]?\s*([A-Z0-9/-]{5,30})/i
+  // Prefer the exact Odisha bill label: 'Consumer A/c No. : <number>'.
+  // OCR may render A/c as A/C, A c, A/c., or split the value onto the next line.
+  const text=String(s||'').replace(/[\u00a0]/g,' ').replace(/[：]/g,':');
+  const compact=text.replace(/[ \t]+/g,' ');
+  const exact=[
+    /consumer\s*a\s*\/?\s*c\s*no\.?\s*[:#-]?\s*([0-9][0-9\s/-]{5,24})/i,
+    /consumer\s*account\s*no\.?\s*[:#-]?\s*([0-9][0-9\s/-]{5,24})/i,
+    /consumer\s*a\s*\/?\s*c\s*number\s*[:#-]?\s*([0-9][0-9\s/-]{5,24})/i
   ];
-  for(const p of patterns){const m=text.match(p);if(m)return m[1].replace(/[^A-Z0-9/-]/gi,'').trim()}
-  const lines=text.split(/\n/).map(x=>x.trim()).filter(Boolean);
+  for(const re of exact){const m=compact.match(re);if(m){const value=m[1].replace(/[^0-9]/g,'');if(value.length>=6&&value.length<=25)return value;}}
+  const lines=compact.split(/\n/).map(x=>x.trim()).filter(Boolean);
   for(let i=0;i<lines.length;i++){
-    if(/consumer\s*a\s*\/\s*c|consumer\s*account|consumer\s*(?:no|number)|account\s*(?:no|number)|\bca\s*no/i.test(lines[i])){
-      const sameLine=lines[i].match(/(?:no\.?|number)\s*[:#.-]?\s*([A-Z0-9/-]{5,30})/i);
-      const nextLine=(lines[i+1]||'').match(/^\s*([A-Z0-9/-]{5,30})\s*$/i);
-      const m=sameLine||nextLine;if(m)return m[1].replace(/[^A-Z0-9/-]/gi,'').trim();
+    if(/consumer\s*a\s*\/?\s*c\s*no\.?/i.test(lines[i])){
+      const same=lines[i].match(/consumer\s*a\s*\/?\s*c\s*no\.?\s*[:#-]?\s*([0-9][0-9\s/-]{5,24})/i);
+      if(same){const v=same[1].replace(/[^0-9]/g,'');if(v.length>=6&&v.length<=25)return v;}
+      const next=(lines[i+1]||'').match(/\b([0-9][0-9\s/-]{5,24})\b/);
+      if(next){const v=next[1].replace(/[^0-9]/g,'');if(v.length>=6&&v.length<=25)return v;}
     }
   }
-  return '';
+  // Fallback labels only after the exact Consumer A/c No. match has been attempted.
+  const fallback=compact.match(/(?:consumer\s*(?:no\.?|number|id)|account\s*(?:no\.?|number)|service\s*connection\s*(?:no\.?|number)|ca\s*no\.?)[ \t]*[:#-]?[ \t]*([0-9][0-9\s/-]{5,24})/i);
+  return fallback?fallback[1].replace(/[^0-9]/g,''):'';
 }
 function extractName(s){const m=s.match(/(?:consumer\s*name|name\s*of\s*consumer|customer\s*name)\s*[:.-]?\s*([A-Z][A-Z .]{3,60})/i);if(m)return m[1].trim().replace(/\s{2,}/g,' ');return ''}
 function extractLoad(s){const m=s.match(/(?:sanctioned\s*load|contract\s*demand|connected\s*load|load)\s*[:.-]?\s*([0-9.]+\s*(?:KW|KVA|W|HP))/i);return m?m[1].toUpperCase().replace(/\s+/g,' '):''}
